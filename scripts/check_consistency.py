@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 LABEL = re.compile(r"\\label\{([^}]+)\}")
-REF = re.compile(r"\\(?:ref|eqref|autoref|Cref|cref|nameref)\{([^}]+)\}")
+REF = re.compile(r"\\(?P<command>ref|eqref|autoref|Cref|cref|nameref)\{(?P<keys>[^}]+)\}")
 LISTING = re.compile(r"\\lstinputlisting(?:\[[^\]]*\])?\{([^}]+)\}")
 INPUT = re.compile(r"\\(?:input|include)\{([^}]+)\}")
 
@@ -95,7 +95,7 @@ def read_lines(path):
 def tex_sources(root, excludes):
     files = []
     for path in sorted(root.rglob("*.tex")):
-        parts = set(path.parts)
+        parts = set(path.relative_to(root).parts)
         if any(skip in parts for skip in SKIP_PARTS):
             continue
         rel = path.relative_to(root).as_posix()
@@ -120,7 +120,11 @@ def check_tex(root, codes_dirs, excludes):
             for match in LABEL.finditer(line):
                 labels.setdefault(match.group(1), (rel, index))
             for match in REF.finditer(line):
-                refs.append((rel, index, match.group(1)))
+                keys = match.group("keys")
+                if match.group("command") in {"cref", "Cref"}:
+                    refs.extend((rel, index, key.strip()) for key in keys.split(","))
+                else:
+                    refs.append((rel, index, keys))
             for match in LISTING.finditer(line):
                 listing_seen.append((rel, index, match.group(1), path.parent))
             for match in INPUT.finditer(line):
@@ -154,7 +158,7 @@ def check_tex(root, codes_dirs, excludes):
     for codes in codes_dirs:
         sources = [
             p for p in sorted(codes.rglob("*"))
-            if p.is_file() and p.suffix.lower() in SRC_EXT and not any(s in p.parts for s in SKIP_PARTS)
+            if p.is_file() and p.suffix.lower() in SRC_EXT and not set(p.relative_to(codes).parts).intersection(SKIP_PARTS)
         ]
         missing = [p for p in sources if p.name not in listed_names]
         for path in missing:
@@ -176,7 +180,7 @@ def check_codes(codes_dirs, excludes):
         for path in sorted(codes.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in SRC_EXT:
                 continue
-            if any(s in path.parts for s in SKIP_PARTS):
+            if set(path.relative_to(codes).parts).intersection(SKIP_PARTS):
                 continue
             rel = path.as_posix()
             if any(bad in rel for bad in excludes):

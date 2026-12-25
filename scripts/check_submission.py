@@ -42,7 +42,7 @@ UNDEFINED = re.compile(
 CITE = re.compile(r"\\cite(?:t|p)?(?:\[[^\]]*\])?\{([^}]*)\}")
 BIBITEM = re.compile(r"\\bibitem(?:\[[^\]]*\])?\{([^}]*)\}")
 BIBENTRY = re.compile(r"@\w+\{([^,]+),")
-REFERENCE = re.compile(r"\\(?:includegraphics|input|include|bibliography)(?:\[[^\]]*\])?\{([^}]*)\}")
+REFERENCE = re.compile(r"\\(?P<command>includegraphics|input|include|bibliography)(?:\[[^\]]*\])?\{(?P<target>[^}]*)\}")
 
 TEXT_EXT = {
     ".tex", ".bib", ".py", ".md", ".txt", ".sty", ".cls", ".bst",
@@ -62,7 +62,7 @@ def scan(package, anonymous):
     warns = []
     files = sorted(
         p for p in package.rglob("*")
-        if p.is_file() and ".git" not in p.parts and "archive" not in p.parts
+        if p.is_file() and not {".git", "archive"}.intersection(p.relative_to(package).parts)
     )
 
     for path in files:
@@ -110,7 +110,15 @@ def scan(package, anonymous):
 
         text = "\n".join(line for _, line in active_lines)
         for match in REFERENCE.finditer(text):
-            ref = match.group(1).strip()
+            ref = match.group("target").strip()
+            if match.group("command") == "bibliography":
+                for item in ref.split(","):
+                    name = item.strip()
+                    filename = name if name.endswith(".bib") else name + ".bib"
+                    bib = path.parent / filename
+                    if not name or not bib.resolve().is_relative_to(package.resolve()) or not bib.is_file():
+                        fails.append(f"{rel}: 引用的文件不存在: {name}")
+                continue
             if not ref:
                 continue
             candidate = path.parent / ref

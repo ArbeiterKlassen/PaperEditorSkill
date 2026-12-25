@@ -1,0 +1,8 @@
+{
+  "schema": "outline/1", "id": "report", "version": "1.0.0",
+  "kind": "report",
+  "variants": [
+    {"id":"documented","when":"full","why":"完整报告单列附录，便于追溯支撑材料。","titles":["引言","现状与数据","分析","结论与建议","附录"]},
+    {"id":"brief","when":"short","why":"简报可在正文链接补充材料，需作者确认材料可访问。","titles":["引言","现状与数据","分析","结论与建议"]}
+  ]
+}

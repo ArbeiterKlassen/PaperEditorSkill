@@ -1,0 +1,8 @@
+{
+  "schema": "outline/1", "id": "conference", "version": "1.0.0",
+  "kind": "conference",
+  "variants": [
+    {"id":"standard","when":"full","why":"常规篇幅，相关工作单列以便逐项比较。","titles":["引言","相关工作","方法","实验","结论"]},
+    {"id":"compact","when":"short","why":"短稿可将相关工作并入引言，需作者核对会务要求与引用覆盖。","titles":["引言","方法","实验","结论"]}
+  ]
+}
